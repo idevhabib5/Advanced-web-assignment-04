@@ -2,7 +2,7 @@
 
 This is the secured copy of Habib Ur Rehman's Assignment 3 app. The report is [A4_FA23-BCS-116.pdf](A4_FA23-BCS-116.pdf). The secured app is deployed at [assignment4-five-black.vercel.app](https://assignment4-five-black.vercel.app/), while the original is at [cui-registration.vercel.app](https://cui-registration.vercel.app/).
 
-Implemented controls include response security headers and CSP, Zod validation of the courses API query, a 20-request-per-minute per-instance rate limit, and dependency updates. The `evidence` directory holds raw before and after command output. `docs/build_report.py` creates the PDF and its evidence figures from those saved results. The rate limit uses process memory, so it does not provide a global limit across Vercel instances. The app serves public seed data and has no authentication system.
+Implemented controls include response security headers and CSP, Zod validation of the courses API query, a 20-request-per-minute per-instance rate limit, and dependency updates. The `evidence` directory holds raw before and after command output and Chrome DevTools Network screenshots. `docs/build_report.py` creates the PDF and its evidence figures from those saved results. The rate limit uses process memory, so it does not provide a global limit across Vercel instances. The app serves public seed data and has no authentication system.
 
 To verify, run `npm ci`, `npm run build`, and `npm audit`. Start the app with `npm run start`, then request `/api/v1/courses?department=INVALID` and expect HTTP 400. Repeated requests to `/api/v1/courses` eventually return HTTP 429 with `Retry-After`.
 
@@ -25,7 +25,7 @@ The home page redirects to `/courses`. The `/state` page documents how the app a
 
 ## Tech stack
 
-- Next.js 15 App Router, React 19, TypeScript
+- Next.js 16 App Router, React 19, TypeScript
 - Tailwind CSS 4 and shadcn-style UI components
 - React Hook Form and Zod for form handling and validation
 - `next-themes` for theme selection

@@ -30,8 +30,10 @@ after_v = (EV/'live_after_validation.txt').read_text(errors='replace').splitline
 before_a = json.loads((EV/'before_audit.json').read_text())
 after_a = json.loads((EV/'after_audit.json').read_text())
 before_r = (EV/'before_rate_limit.txt').read_text().strip().split()
-after_r = (EV/'after_rate_limit.txt').read_text().strip().split()
+after_r = (EV/'live_after_rate_limit.txt').read_text().strip().split()
 images = {
+ 'devtools_before': EV/'devtools_headers_before.png',
+ 'devtools_after': EV/'devtools_headers_after.png',
  'headers_before': capture('headers_before','Before | live Assignment 3 /courses', [before_h[0]]+[x for x in before_h if x.lower().startswith(('x-powered-by:', 'strict-transport-security:', 'content-security-policy:'))]),
  'headers_after': capture('headers_after','After | https://assignment4-five-black.vercel.app/courses',[after_h[0]]+[x for x in after_h if x.lower().startswith(('content-security-policy:', 'x-content-type-options:', 'x-frame-options:', 'referrer-policy:'))]),
  'validation_before': capture('validation_before','Before | GET /api/v1/courses?department=INVALID',[before_v[0], before_v[-1][:95]]),
@@ -39,7 +41,7 @@ images = {
  'audit_before': capture('audit_before','Before | npm audit --json',[f"total {before_a['metadata']['vulnerabilities']['total']} | high {before_a['metadata']['vulnerabilities']['high']} | moderate {before_a['metadata']['vulnerabilities']['moderate']}", 'Affected packages: ' + ', '.join(before_a['vulnerabilities'])]),
  'audit_after': capture('audit_after','After | npm audit --json',[f"total {after_a['metadata']['vulnerabilities']['total']} | high {after_a['metadata']['vulnerabilities']['high']} | moderate {after_a['metadata']['vulnerabilities']['moderate']}", 'Next.js 16.5.3, updated lockfile']),
  'rate_before': capture('rate_before','Before | 22 requests to live Assignment 3 API',['Responses 1-11: '+ ' '.join(before_r[:11]),'Responses 12-22: '+ ' '.join(before_r[11:22])]),
- 'rate_after': capture('rate_after','After | 22 requests to secured local API',['Responses 1-11: '+ ' '.join(after_r[:11]),'Responses 12-22: '+ ' '.join(after_r[11:22])]),
+ 'rate_after': capture('rate_after','After | 22 requests to secured live API',['Responses 1-11: '+ ' '.join(after_r[:11]),'Responses 12-22: '+ ' '.join(after_r[11:22])]),
 }
 
 styles = getSampleStyleSheet()
@@ -60,6 +62,19 @@ def fig(key, caption):
     width=7.0*inch
     story.append(PdfImage(str(path), width=width, height=width*im.height/im.width))
     P(caption,'CapX')
+def header_evidence():
+    cells=[]
+    for key, caption in [
+        ('devtools_before', 'Figure 1. Original live /courses response in Chrome DevTools Network. CSP and frame controls are absent.'),
+        ('devtools_after', 'Figure 2. Secured live deployment response in Chrome DevTools Network. CSP includes frame-ancestors none.')
+    ]:
+        path=images[key]
+        im=Image.open(path)
+        width=3.35*inch
+        cells.append([PdfImage(str(path), width=width, height=width*im.height/im.width), Paragraph(caption, styles['CapX'])])
+    t=Table([[cells[0][0],cells[1][0]],[cells[0][1],cells[1][1]]],colWidths=[3.48*inch,3.48*inch])
+    t.setStyle(TableStyle([('VALIGN',(0,0),(-1,-1),'TOP'),('LEFTPADDING',(0,0),(-1,-1),0),('RIGHTPADDING',(0,0),(-1,-1),4)]))
+    story.append(t)
 def concern(n,title,what,nextjs,bad,good,limit,refs):
     H(f'{n}. {title}')
     P('<b>What it is.</b> '+what)
@@ -268,18 +283,17 @@ tbl.setStyle(TableStyle([('BACKGROUND',(0,0),(-1,0),colors.HexColor('#dce9f4')),
 story.append(tbl)
 page()
 H('Part B · Practical evidence on CUI Registration',1)
-P('Source: the confirmed local Assignment 3 app. Baseline HTTP responses came from https://cui-registration.vercel.app/. After changes were built and checked locally, the secured app was deployed to https://assignment4-five-black.vercel.app/. The header and validation after captures are from that live URL. Captures below reproduce the actual saved command output in a readable terminal style. Raw output and the report builder are kept in the repository. The original app has no authentication system, so this implementation does not claim an authorization fix.')
+P('Source: the confirmed local Assignment 3 app. Baseline HTTP responses came from https://cui-registration.vercel.app/. After changes were built and checked locally, the secured app was deployed to https://assignment4-five-black.vercel.app/. Figures 1 and 2 are Chrome DevTools Network screenshots from the two live deployments; Figure 2 shows a JavaScript response because the header rule applies to all paths. The saved HTTP captures also verify the /courses document response. The other figures reproduce saved command output in a readable terminal style. Raw output, screenshots, and the report builder are kept in the repository. The original app has no authentication system, so this implementation does not claim an authorization fix.')
 H('1. Security headers and CSP')
 P('<b>Problem and change.</b> The baseline /courses response exposed X-Powered-By and lacked CSP, nosniff, and frame controls. next.config.ts now adds CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, and HSTS, and disables X-Powered-By. The policy allows inline scripts for compatibility and is therefore a partial XSS defense.')
-C('''// next.config.ts excerpt
+C('''// next.config.ts selected lines
 poweredByHeader: false,
-headers: [
-  { key: "Content-Security-Policy", value: csp },
+async headers() { return [{ source: "/:path*", headers: [
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "X-Content-Type-Options", value: "nosniff" }
-]''')
-fig('headers_before','Figure 1. Original live response header capture. CSP and frame controls are absent.')
-fig('headers_after','Figure 2. Secured response header capture. CSP and frame controls are present.')
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  // CSP and other response headers are set here.
+] }]; }''')
+header_evidence()
 H('2. Route Handler input validation')
 P('<b>Problem and change.</b> The original GET endpoint accepted an arbitrary department query and returned all courses. The updated Route Handler uses a Zod allowlist for CS, EE, MS, HU, and SE and rejects unknown parameters with a consistent 400 response.')
 C('''const querySchema = z.object({
@@ -302,12 +316,15 @@ fig('audit_after','Figure 6. Repeat npm audit summary after upgrading dependenci
 H('4. Rate limiting the courses Route Handler')
 P('<b>Problem and change.</b> Twenty-two requests to the original live API all returned 200. The updated handler permits 20 requests per minute per observed client address and returns 429 with Retry-After after the limit. Its in-memory buckets are per process; a shared store would be required for a reliable limit across Vercel instances.')
 C('''const WINDOW_MS = 60_000, LIMIT = 20;
-const current = buckets.get(ip) ?? { count: 0, resetAt: now + WINDOW_MS };
-if (++current.count > LIMIT)
+const current = !bucket || bucket.resetAt <= now
+  ? { count: 1, resetAt: now + WINDOW_MS }
+  : { count: bucket.count + 1, resetAt: bucket.resetAt };
+if (current.count > LIMIT)
   return NextResponse.json({ error: "Rate limit exceeded" },
-    { status: 429, headers: { "Retry-After": "60" } });''')
+    { status: 429, headers: { "Retry-After":
+      String(Math.ceil((current.resetAt - now) / 1000)) } });''')
 fig('rate_before','Figure 7. Original live endpoint returned 200 for all 22 requests.')
-fig('rate_after','Figure 8. Secured local endpoint returned 429 after the twentieth request.')
+fig('rate_after','Figure 8. Secured live endpoint returned 429 after the twentieth request.')
 H('Conclusion')
 P('Authorization and data leakage are the two most important risks for a Next.js application. Server-side rendering can make private data appear safe while serialized props expose it, and a route guard can give false confidence if the actual handler omits access checks. The CUI app currently serves public seed data and has no login, so those risks are analyzed in Part A rather than presented as fabricated fixes. The four implemented controls improve the real app, while their limits remain explicit. [1, 5]')
 page()
