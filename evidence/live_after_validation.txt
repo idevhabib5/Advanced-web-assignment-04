@@ -1,0 +1,18 @@
+HTTP/1.1 400 Bad Request
+Age: 0
+Cache-Control: public, max-age=0, must-revalidate
+Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+Content-Type: application/json
+Date: Sun, 20 Dec 2026 11:27:41 GMT
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Referrer-Policy: strict-origin-when-cross-origin
+Server: Vercel
+Strict-Transport-Security: max-age=63072000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-Matched-Path: /api/v1/courses
+X-Vercel-Cache: MISS
+X-Vercel-Id: sin1::iad1::56jmd-1797766061163-fcdaeddb5645
+Transfer-Encoding: chunked
+
+{"error":"Invalid query parameters"}

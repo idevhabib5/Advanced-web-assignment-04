@@ -1,0 +1,15 @@
+HTTP/1.1 200 OK
+Age: 0
+Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate
+Content-Type: text/html; charset=utf-8
+Date: Sun, 20 Dec 2026 11:21:50 GMT
+Link: </_next/static/media/22a5144ee8d83bca-s.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2", </_next/static/media/7d4881bb7e1bf84d-s.p.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2"
+Server: Vercel
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+X-Matched-Path: /courses
+X-Powered-By: Next.js
+X-Vercel-Cache: MISS
+X-Vercel-Id: sin1::iad1::qpv5f-1797765709423-940b07d33f58
+Transfer-Encoding: chunked
+
