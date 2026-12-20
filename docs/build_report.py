@@ -270,19 +270,41 @@ H('Part B · Practical evidence on CUI Registration',1)
 P('Source: the confirmed local Assignment 3 app. Baseline HTTP responses came from https://cui-registration.vercel.app/. After changes were built and checked locally, the secured app was deployed to https://assignment4-five-black.vercel.app/. The header and validation after captures are from that live URL. Captures below reproduce the actual saved command output in a readable terminal style. Raw output and the report builder are kept in the repository. The original app has no authentication system, so this implementation does not claim an authorization fix.')
 H('1. Security headers and CSP')
 P('<b>Problem and change.</b> The baseline /courses response exposed X-Powered-By and lacked CSP, nosniff, and frame controls. next.config.ts now adds CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, and HSTS, and disables X-Powered-By. The policy allows inline scripts for compatibility and is therefore a partial XSS defense.')
+C('''// next.config.ts excerpt
+poweredByHeader: false,
+headers: [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Content-Type-Options", value: "nosniff" }
+]''')
 fig('headers_before','Figure 1. Original live response header capture. CSP and frame controls are absent.')
 fig('headers_after','Figure 2. Secured response header capture. CSP and frame controls are present.')
 H('2. Route Handler input validation')
 P('<b>Problem and change.</b> The original GET endpoint accepted an arbitrary department query and returned all courses. The updated Route Handler uses a Zod allowlist for CS, EE, MS, HU, and SE and rejects unknown parameters with a consistent 400 response.')
+C('''const querySchema = z.object({
+  department: z.enum(["CS","EE","MS","HU","SE"]).optional()
+});
+if (!querySchema.safeParse(query).success)
+  return NextResponse.json({ error: "Invalid query parameters" },
+    { status: 400 });''')
 fig('validation_before','Figure 3. Invalid department was accepted by the original live endpoint (200).')
 fig('validation_after','Figure 4. The secured endpoint rejects it with 400.')
 page()
 H('3. Dependency audit and update')
 P('<b>Problem and change.</b> The baseline npm audit reported two findings, one high and one moderate, through Next.js and PostCSS. Next.js and eslint-config-next were upgraded to 16.5.3 and React packages were updated. The lockfile changed. The production build passed and the repeat audit reported zero known findings.')
+C('''npm install next@16.5.3 eslint-config-next@16.5.3 \\
+  react@latest react-dom@latest
+npm run build
+npm audit --json''')
 fig('audit_before','Figure 5. Baseline npm audit summary derived from the saved JSON output.')
 fig('audit_after','Figure 6. Repeat npm audit summary after upgrading dependencies.')
 H('4. Rate limiting the courses Route Handler')
 P('<b>Problem and change.</b> Twenty-two requests to the original live API all returned 200. The updated handler permits 20 requests per minute per observed client address and returns 429 with Retry-After after the limit. Its in-memory buckets are per process; a shared store would be required for a reliable limit across Vercel instances.')
+C('''const WINDOW_MS = 60_000, LIMIT = 20;
+const current = buckets.get(ip) ?? { count: 0, resetAt: now + WINDOW_MS };
+if (++current.count > LIMIT)
+  return NextResponse.json({ error: "Rate limit exceeded" },
+    { status: 429, headers: { "Retry-After": "60" } });''')
 fig('rate_before','Figure 7. Original live endpoint returned 200 for all 22 requests.')
 fig('rate_after','Figure 8. Secured local endpoint returned 429 after the twentieth request.')
 H('Conclusion')
